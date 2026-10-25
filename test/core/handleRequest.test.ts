@@ -348,6 +348,42 @@ describe('handleRequest', () => {
     expect(provider.lookupCalls).toBe(1);
   });
 
+  it('answers /access with 204 only for the configured passphrase', async () => {
+    const provider = new FakeMediaProvider();
+    const metrics = new MemoryMetricsPort();
+    const deps = createTestDeps({
+      config: {
+        ...testConfig,
+        apiBearerToken: 'pizza-del-giovedi',
+      },
+      provider,
+      metrics,
+    });
+    const request = (authorization?: string) =>
+      new Request('https://example.com/access', {
+        headers: authorization ? { Authorization: authorization } : {},
+      });
+
+    const accepted = await handleRequest(request('Bearer pizza-del-giovedi'), deps);
+    const wrong = await handleRequest(request('Bearer pizza-del-venerdi'), deps);
+    const missing = await handleRequest(request(), deps);
+
+    expect(accepted.status).toBe(204);
+    expect(accepted.headers.get('Cache-Control')).toBe('no-store');
+    await expect(accepted.text()).resolves.toBe('');
+
+    for (const response of [wrong, missing]) {
+      expect(response.status).toBe(401);
+      expect(response.headers.get('WWW-Authenticate')).toBe('Bearer');
+      await expect(response.json()).resolves.toEqual({
+        error: { code: 'unauthorized', message: 'Missing or invalid bearer token' },
+      });
+    }
+
+    expect(provider.requestCount).toBe(0);
+    expect(metrics.events).toEqual([]);
+  });
+
   it('keeps the root page public when bearer authorization is configured', async () => {
     const response = await handleRequest(
       new Request('https://example.com/'),

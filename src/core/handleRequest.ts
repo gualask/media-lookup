@@ -1,3 +1,4 @@
+import { handleAccess } from './accessHandler';
 import { handleDaily } from './dailyHandler';
 import type { Deps } from './deps';
 import { handleError } from './errorHandler';
@@ -35,6 +36,8 @@ export async function handleRequest(request: Request, deps: Deps): Promise<Respo
         return await handleLookup(deps, parsed.route);
       case 'lookup_batch':
         return await handleLookupBatch(request, deps);
+      case 'access':
+        return handleAccess();
       case 'daily':
         return await handleDaily(deps, parsed.route.language);
     }

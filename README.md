@@ -51,6 +51,7 @@ API routes:
 - `GET /lookup`
 - `POST /lookup/batch`
 - `GET /daily`
+- `GET /access`
 
 When `API_BEARER_TOKEN` is configured, every API route requires:
 
@@ -320,6 +321,18 @@ Response:
 The batch route exists to reduce Worker request bursts from desktop clients. It
 does not merge multiple TMDB searches into one upstream TMDB API call.
 
+## Access Check
+
+```http
+GET /access
+Authorization: Bearer <API_BEARER_TOKEN>
+```
+
+Answers `204` with no body when the bearer value is accepted, and the usual
+`401` otherwise. It calls neither TMDB nor KV and records no metrics: the client
+uses it to check the passphrase a user has just typed. Query parameters return
+`400`.
+
 ## Daily Snapshot Diagnostic
 
 ```http
@@ -527,10 +540,26 @@ pnpm exec wrangler secret put API_BEARER_TOKEN
 
 `TMDB_TOKEN` is only used server-side by this Worker and must never leave it.
 
-`API_BEARER_TOKEN` is shared with the desktop client. Because the client is a
-desktop app, the token ships inside its binary and can be extracted: treat it as a soft
-barrier against casual calls, not as authentication. The real limits on abuse
-are the Worker rate limits and the KV cache in front of TMDB.
+`API_BEARER_TOKEN` is a passphrase shared by the people who use the desktop
+client. The client does not ship it: each user types it once, the client checks
+it with `GET /access` and keeps it locally. Anyone holding the client without
+the passphrase gets `401`. Every user knows the same value, so it is a group
+password, not per-user authentication: the Worker rate limits and the KV cache
+in front of TMDB still bound what one caller can do.
+
+Choose a passphrase of at least three words in plain ASCII, for example words
+joined by hyphens. HTTP headers carry ASCII reliably: an accented letter would
+not reach the Worker as typed.
+
+### Changing The Passphrase
+
+```sh
+pnpm exec wrangler secret put API_BEARER_TOKEN
+```
+
+The new value applies to the next request. Every client still holding the old
+one gets `401`, drops it and asks its user for the new passphrase. Nothing else
+needs to change, here or in the client.
 
 If `API_BEARER_TOKEN` is missing, the code intentionally skips API
 authorization. Production should configure it.
@@ -575,7 +604,8 @@ This repository is public. Real secret values must exist only in:
 
 - `.dev.vars` for local development.
 - Cloudflare Worker secrets.
-- The desktop client's configuration for `API_BEARER_TOKEN`.
+- The memory, or password manager, of the people who use the passphrase, and
+  each client's local storage once typed.
 
 Never commit `.dev.vars`, `.env`, copied tokens, request examples with real
 bearer values, or TMDB tokens. If a token is committed publicly, rotate it
@@ -625,6 +655,12 @@ curl -X POST "<WRANGLER_LOCAL_URL>/lookup/batch" \
   -d '{"items":[{"type":"movie","title":"Dune","year":2024,"language":"it-IT"}]}'
 ```
 
+Check a passphrase:
+
+```sh
+curl -i -H "Authorization: Bearer $API_BEARER_TOKEN" "<WRANGLER_LOCAL_URL>/access"
+```
+
 Quality checks:
 
 ```sh
@@ -639,8 +675,9 @@ pnpm test:worker
 The Worker includes in-code fallback protection:
 
 - `/` is public and rate limited by `PUBLIC_RATE_LIMITER`.
-- `/lookup`, `/lookup/batch`, and `/daily` are rate limited by `API_RATE_LIMITER`.
-- `/lookup`, `/lookup/batch`, and `/daily` require
+- `/lookup`, `/lookup/batch`, `/daily`, and `/access` are rate limited by
+  `API_RATE_LIMITER`.
+- `/lookup`, `/lookup/batch`, `/daily`, and `/access` require
   `Authorization: Bearer <API_BEARER_TOKEN>` when the secret is configured.
 - `/favicon.svg` and `/favicon.ico` bypass rate limiting and authorization.
 

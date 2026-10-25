@@ -27,7 +27,7 @@ This repository is public. Do not name the client application or its files in co
 - `.env.cloudflare` holds `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, used only by `pnpm analytics`. The OAuth session cannot query Workers Logs; this token can.
 - Never rename `.env.cloudflare` to `.env`. Wrangler loads `.env` on every command, so the token would replace the OAuth session for deploys, and `wrangler dev` can expose `.env` values to the Worker's `env`. Wrangler reads `.env.<name>` only with `--env <name>`, and there is no `cloudflare` environment.
 - `.dev.vars` holds local `TMDB_TOKEN` and `API_BEARER_TOKEN`.
-- The production bearer token is embedded in the client (see `CLAUDE.local.md`). For checks against production, read it into a shell variable; never print a token or secret value.
+- The production bearer value is a passphrase that users type into the client; it is not in the client's code. For checks against production, ask the user to export it into a shell variable; never print a token or secret value.
 
 ## Contract With The Client
 
@@ -37,6 +37,7 @@ The desktop client is the only caller. These values must change together in both
 - Languages: `SUPPORTED_LANGUAGES` in `wrangler.jsonc` must include every metadata language the client's settings offer.
 - Response shape: for `match: "uncertain"` the client drops the remote id and the year, so it neither auto-merges media nor overwrites an unknown year.
 - Batch items can fail on their own with `status: "error"`; the client stores them as errors and retries them with backoff.
+- Access: the client checks a typed passphrase with `GET /access` (`204` or `401`). A `401` from `/lookup/batch` makes it drop the stored passphrase and ask its user again, without counting the batch as failed lookups.
 - The client ignores unknown response fields. Additive changes are safe in either deploy order; removals and renames are not.
 
 ## Cache And Data

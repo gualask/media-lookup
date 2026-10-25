@@ -6,6 +6,7 @@ export type ParsedRoute =
   | { kind: 'favicon' }
   | ({ kind: 'lookup' } & LookupParams)
   | { kind: 'lookup_batch' }
+  | { kind: 'access' }
   | { kind: 'daily'; language: string };
 
 export type RouteParseResult =
@@ -54,6 +55,14 @@ export function parseRoute(request: Request, config: AppConfig): RouteParseResul
 
   if (url.pathname === '/lookup') {
     return parseLookupRoute(url.searchParams, config);
+  }
+
+  if (url.pathname === '/access') {
+    if (!url.search) {
+      return { ok: true, route: { kind: 'access' } };
+    }
+
+    return badRequest('Access route does not accept query parameters');
   }
 
   if (url.pathname === '/daily') {

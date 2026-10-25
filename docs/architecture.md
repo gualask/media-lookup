@@ -44,6 +44,8 @@ with `src/platforms/cloudflare.ts` and passes the request to
 - `dailySnapshot.ts` owns snapshot freshness, storage, the fallback to the
   previous snapshot when a refresh fails, and the lookup cache warmup.
 - `dailyHandler.ts` owns the `/daily` diagnostic endpoint.
+- `accessHandler.ts` owns `/access`, which answers `204` once the guards let the
+  request through: clients use it to check a passphrase.
 - `pageHandlers.ts` owns `/` and the favicon routes.
 - `htmlPage.ts` renders the home page; `homeStyles.ts` holds its stylesheet and
   `tmdbLogo.ts` the TMDB attribution logo.

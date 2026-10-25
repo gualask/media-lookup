@@ -63,6 +63,33 @@ describe('parseRoute', () => {
     }
   });
 
+  it('routes GET /access without query params', () => {
+    expect(parseRoute(new Request('https://example.com/access'), testConfig)).toEqual({
+      ok: true,
+      route: { kind: 'access' },
+    });
+  });
+
+  it('rejects /access with query params or another method', async () => {
+    const withQuery = parseRoute(new Request('https://example.com/access?check=1'), testConfig);
+    const post = parseRoute(
+      new Request('https://example.com/access', { method: 'POST' }),
+      testConfig,
+    );
+
+    expect(withQuery.ok).toBe(false);
+    expect(post.ok).toBe(false);
+
+    if (!withQuery.ok && !post.ok) {
+      expect(withQuery.response.status).toBe(400);
+      await expect(withQuery.response.json()).resolves.toEqual({
+        error: { code: 'bad_request', message: 'Access route does not accept query parameters' },
+      });
+      expect(post.response.status).toBe(405);
+      expect(post.response.headers.get('Allow')).toBe('GET');
+    }
+  });
+
   it('rejects unsupported languages', async () => {
     const parsed = parseRoute(
       new Request('https://example.com/lookup?type=movie&title=Dune&language=fr-FR'),
