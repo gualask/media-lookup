@@ -240,17 +240,22 @@ Response:
 
 `match` says how much the result can be trusted:
 
-- `year`: the request had a year, which narrowed the TMDB search.
-- `title`: no year, and exactly one TMDB result has a localized or original
-  title equal to the requested title after normalization; that result is chosen.
-- `uncertain`: no year, and either several results share the title (remakes,
-  US/UK versions) or none matches it exactly. The result is the first exact
-  match, or TMDB's most relevant one, but its id and year may belong to a
-  different work with the same name.
+- `year`: the request had a year, which narrowed the TMDB search, and the
+  result has the requested title.
+- `title`: no year, and exactly one TMDB result has the requested title; that
+  result is chosen.
+- `uncertain`: no result has the requested title or, without a year, several
+  share it (remakes, US/UK versions). The result is the first one with the
+  title, or else TMDB's most relevant one, of the requested year if any: its id
+  and year may belong to a different work.
 
-The desktop client keeps poster and overview for `uncertain` matches but stores neither
-the remote id nor the year, so it does not auto-merge media or overwrite an
-unknown year on a guess.
+A result has the requested title when its localized or original title has the
+same letters and numbers: case, accents, punctuation and spaces do not count,
+because release names drop them (`Dont Look Up`).
+
+The desktop client keeps poster and overview for `uncertain` matches, ignores
+the year, and keeps the remote id only as a candidate, which is not enough on
+its own to merge two media.
 
 Found responses carry `Cache-Control: private, max-age=2592000`: clients may
 keep them, shared caches must not store authorized responses.
@@ -374,7 +379,7 @@ All application cache lives in Cloudflare KV through `DAILY_KV`.
 Lookup metadata:
 
 ```text
-lookup:v3:<language>:<type>:<normalized-title>:<year-or-none>
+lookup:v4:<language>:<type>:<normalized-title>:<year-or-none>
 ```
 
 Title normalization is shared by runtime lookup and daily warmup:
@@ -402,8 +407,9 @@ and whether a lookup or the daily warmup wrote it, or a short negative
 `not_found` entry. Warmup entries are `year` matches when TMDB has a release
 year and `uncertain` otherwise. The key version changes whenever entries or the
 way results are chosen change (`v2` added `match`, `v3` moved movie searches to
-`year` and to exact-title preference), so older entries are no longer read and
-expire on their own.
+`year` and to exact-title preference, `v4` made a result with another title
+`uncertain` even with a year), so older entries are no longer read and expire on
+their own.
 
 TTL:
 

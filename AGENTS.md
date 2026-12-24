@@ -35,7 +35,7 @@ The desktop client is the only caller. These values must change together in both
 
 - Batch size: `LOOKUP_BATCH_MAX_ITEMS` in `src/core/lookupBatch.ts` must be at least the client's batch size (10). An oversized batch fails as a whole with 400, and the client marks every item as an error.
 - Languages: `SUPPORTED_LANGUAGES` in `wrangler.jsonc` must include every metadata language the client's settings offer.
-- Response shape: for `match: "uncertain"` the client drops the remote id and the year, so it neither auto-merges media nor overwrites an unknown year.
+- Response shape: for `match: "uncertain"` the client ignores the year and keeps the remote id only as a candidate, so it neither merges media on that id alone nor overwrites an unknown year.
 - Batch items can fail on their own with `status: "error"`; the client stores them as errors and retries them with backoff.
 - Access: the client checks a typed passphrase with `GET /access` (`204` or `401`). A `401` from `/lookup/batch` makes it drop the stored passphrase and ask its user again, without counting the batch as failed lookups.
 - The client ignores unknown response fields. Additive changes are safe in either deploy order; removals and renames are not.
@@ -43,7 +43,7 @@ The desktop client is the only caller. These values must change together in both
 ## Cache And Data
 
 - The remote `DAILY_KV` namespace is live production data: `wrangler kv ... --remote` commands act on it. `pnpm dev` uses local simulated storage. Do not write or delete remote keys by hand unless the user asks.
-- Lookup cache keys carry a version (`lookup:v3` in `src/core/cacheKeys.ts`). Bump it whenever the cached entry shape or the way results are chosen changes, so old entries are no longer read and expire on their TTL.
+- Lookup cache keys carry a version (`lookup:v4` in `src/core/cacheKeys.ts`). Bump it whenever the cached entry shape or the way results are chosen changes, so old entries are no longer read and expire on their TTL.
 - Count KV writes in any new feature: the Free plan allows 1,000 per day. Each lookup miss writes one key; a daily snapshot refresh writes about 90 warmup keys.
 
 ## TMDB

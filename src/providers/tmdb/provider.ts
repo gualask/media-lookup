@@ -1,5 +1,5 @@
 import { yearOfDate } from '../../core/dates';
-import { normalizeTitle } from '../../core/titles';
+import { titleLetters } from '../../core/titles';
 import type {
   LookupMatch,
   LookupMetadata,
@@ -161,19 +161,19 @@ function pickBestCandidate(
     return null;
   }
 
-  const query = normalizeTitle(params.title);
+  const query = titleLetters(params.title);
   const sameTitle = results.filter((result) =>
-    result.titles.some((title) => normalizeTitle(title) === query),
+    result.titles.some((title) => titleLetters(title) === query),
   );
 
-  // TMDB already narrows the search by year, so any result is a year match. Among them, prefer
-  // the exact title, then the exact year: the first result can be another work with those words.
+  // TMDB narrows the search by year, but a result can still be another work with those words, such
+  // as a sequel of that year: only one with the title is certain. Prefer it, then the exact year.
   if (params.year) {
     const isSameYear = (result: Candidate) => result.media.year === params.year;
     const candidate =
       sameTitle.find(isSameYear) ?? sameTitle[0] ?? results.find(isSameYear) ?? first;
 
-    return { candidate, match: 'year' };
+    return { candidate, match: sameTitle.length > 0 ? 'year' : 'uncertain' };
   }
 
   return {

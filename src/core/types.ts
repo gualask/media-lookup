@@ -44,9 +44,9 @@ export interface MediaMetadata {
 }
 
 // How the lookup picked its result:
-// - year: a requested year narrowed the TMDB search;
-// - title: no year, and the chosen result is the only one whose title matches exactly;
-// - uncertain: no year, and the title is shared by several results or does not match exactly.
+// - year: the result has the requested title, and a requested year narrowed the TMDB search;
+// - title: no year, and the result is the only one with the requested title;
+// - uncertain: the result has another title or, without a year, several results share the title.
 export type LookupMatch = 'year' | 'title' | 'uncertain';
 
 export interface LookupMetadata extends MediaMetadata {

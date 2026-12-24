@@ -56,6 +56,35 @@ describe('TmdbMediaProvider lookup', () => {
     expect(urls[0]?.searchParams.get('year')).toBe('2012');
   });
 
+  it('marks a result with another title as uncertain, even of the requested year', async () => {
+    const { provider } = providerReturning([
+      {
+        id: 572802,
+        title: 'Aquaman e il regno perduto',
+        original_title: 'Aquaman and the Lost Kingdom',
+        release_date: '2023-12-20',
+      },
+    ]);
+
+    await expect(
+      provider.lookup({ type: 'movie', title: 'Aquaman', year: 2023, language: 'it-IT' }),
+    ).resolves.toMatchObject({ remoteId: '572802', match: 'uncertain' });
+  });
+
+  it('matches a title written without its apostrophes and hyphens', async () => {
+    const { provider } = providerReturning([
+      { id: 1, title: 'Look Up', release_date: '2021-03-01' },
+      { id: 646380, title: "Don't Look Up", release_date: '2021-12-07' },
+    ]);
+
+    await expect(
+      provider.lookup({ type: 'movie', title: 'Dont Look Up', year: 2021, language: 'it-IT' }),
+    ).resolves.toMatchObject({ remoteId: '646380', match: 'year' });
+    await expect(
+      provider.lookup({ type: 'movie', title: 'Dont Look Up', language: 'it-IT' }),
+    ).resolves.toMatchObject({ remoteId: '646380', match: 'title' });
+  });
+
   it('marks a title-only match as certain when exactly one result has the title', async () => {
     const { provider } = providerReturning([
       { id: 693134, title: 'Dune - Parte due', release_date: '2024-02-27' },

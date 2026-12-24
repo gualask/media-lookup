@@ -77,7 +77,7 @@ writes metrics events to the console, which Workers Logs keeps.
 All persistent application data uses the `DAILY_KV` binding:
 
 - daily snapshots (`daily:v5:<language>`)
-- lookup cache entries (`lookup:v3:...`), written by lookups and by the daily
+- lookup cache entries (`lookup:v4:...`), written by lookups and by the daily
   snapshot warmup
 
 ## Testing
